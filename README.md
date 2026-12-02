@@ -7,6 +7,7 @@
   <img alt="PWA" src="https://img.shields.io/badge/PWA-offline-5a0fc8?style=flat-square&logo=pwa&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-self--hosted-2496ed?style=flat-square&logo=docker&logoColor=white">
   <img alt="No build step" src="https://img.shields.io/badge/build_step-none-3fb27f?style=flat-square">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-efeae2?style=flat-square"></a>
 </p>
 
 Squish is a small, self-hosted image compressor and converter. Everything happens in your browser with WebAssembly codecs, so your images never leave your device.
@@ -29,3 +30,5 @@ Without Docker, run `npm ci && sh vendor.sh` and serve the folder with any stati
 `node test.mjs` runs the tests and `node scripts/check-contrast.mjs` checks colour contrast in both themes.
 
 Built on [jSquash](https://github.com/jamsinclair/jSquash), [image-q](https://github.com/ibezkrovnyi/image-quantization) and [libheif-js](https://github.com/catdad-experiments/libheif-js).
+
+[MIT](LICENSE) © Jazzmedo
