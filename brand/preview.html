@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Squish brand sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#130e0a;--surface:#1d1712;--raised:#28201a;--line:#3d332c;--text:#efeae2;--muted:#b3a99e;--amber:#f8ac3d;--ink:#201308;--mint:#72e1aa;--coral:#f9786a}
+body{margin:0;padding:32px 16px;background:var(--bg);color:var(--text);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:960px;margin:auto}h1{font-weight:900;margin:0 0 4px}h2{font-weight:800;margin:40px 0 12px}p{color:var(--muted);margin:0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw div{border-radius:14px;padding:56px 12px 10px;font-weight:800;border:1px solid var(--line)}.sw small{display:block;font-weight:600;opacity:.8}
+table{border-collapse:collapse;width:100%}td{padding:8px 10px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:800;color:var(--mint)}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:end;padding:24px;border-radius:18px}.row svg{display:block}
+.dark{background:var(--surface);color:var(--text)}.light{background:#f6f1ea;color:#201308;--logo-accent:#c27a10}.amber{background:var(--amber);color:var(--ink);--logo-accent:var(--ink)}
+.demo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:24px;border-radius:18px;background:var(--surface)}
+.btn{font:inherit;font-weight:800;border-radius:999px;min-height:44px;padding:0 20px;border:2px solid transparent}.p{background:var(--amber);color:var(--ink)}.g{background:none;color:var(--text);border-color:var(--line)}
+.pill{padding:4px 12px;border-radius:999px;font-weight:900}.ok{background:#72e1aa22;color:var(--mint)}.bad{background:#f9786a22;color:var(--coral)}
+</style><main>
+<h1>Squish brand sheet</h1><p>Dark-first, warm neutrals (hue 60), amber carried over from the Palm Grove admin.</p>
+<h2>Palette</h2><div class="sw">
+<div style="background:#130e0a">bg<small>#130e0a · L.17</small></div><div style="background:#1d1712">surface<small>#1d1712 · L.21</small></div><div style="background:#28201a">raised<small>#28201a · L.25</small></div><div style="background:#3d332c">line<small>#3d332c · L.33</small></div>
+<div style="background:#efeae2;color:#201308">text<small>#efeae2 · L.94</small></div><div style="background:#b3a99e;color:#201308">muted<small>#b3a99e · L.74</small></div>
+<div style="background:#f8ac3d;color:#201308">amber<small>#f8ac3d · L.80</small></div><div style="background:#72e1aa;color:#201308">mint (saved)<small>#72e1aa · L.83</small></div><div style="background:#f9786a;color:#201308">coral (grew/error)<small>#f9786a · L.72</small></div></div>
+<h2>Contrast (WCAG, needs ≥4.5)</h2><table>
+<tr><td>text on surface</td><td>14.88</td></tr><tr><td>muted on surface</td><td>7.68</td></tr><tr><td>muted on raised</td><td>6.94</td></tr><tr><td>ink on amber (buttons)</td><td>9.50</td></tr><tr><td>amber on surface</td><td>9.28</td></tr><tr><td>mint on surface</td><td>11.07</td></tr><tr><td>coral on surface</td><td>6.69</td></tr></table>
+<h2>Logo</h2>
+<div class="row dark" id="d"></div><div class="row light" id="l"></div><div class="row amber" id="a"></div>
+<h2>In use</h2><div class="demo"><button class="btn p">Squish 12 images</button><button class="btn g">Download all (.zip)</button><span class="pill ok">−68%</span><span class="pill bad">+4% bigger</span></div>
+<script>
+const mark=`<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path stroke="var(--logo-accent,#f8ac3d)" d="M3.5 16l5 8-5 8M44.5 16l-5 8 5 8"/><rect x="13.5" y="16.5" width="21" height="15" rx="4.5" stroke="currentColor"/></g><circle cx="29" cy="21.5" r="2" fill="currentColor"/><path fill="currentColor" d="M15 30.5l5.5-6 4 4 2-2 4.5 4z"/>`;
+const html=[16,32,64,256].map(s=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48">${mark}</svg>`).join('')+`<svg height="64" viewBox="0 0 168 48">${mark}<text x="54" y="33" fill="currentColor" font-family="Nunito" font-size="27" font-weight="900" letter-spacing="-.5">squish</text></svg>`;
+for(const id of 'dla')document.getElementById(id).innerHTML=html;
+</script></main></html>

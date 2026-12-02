@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<!-- everything comes from this folder; the page can't send your images anywhere -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#130e0a">
+<title>Squish · compress & convert images</title>
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="vendor/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<script src="theme.js"></script>
+<style>
+/* ===== Tokens ======================================================================
+   OKLCH, warm neutrals at hue 60, one accent (amber, h72). Dark is the default; light via the toggle.
+   Contrast is enforced by `node scripts/check-contrast.mjs` (both themes, WCAG AA).
+   Type scale 1.25 · spacing on a 4/8 grid · shape lock: actions and chips are pills, inputs 10px, panels 16px. */
+:root{
+  color-scheme:dark;
+  --bg:oklch(.17 .012 60);--surface:oklch(.205 .014 60);--raised:oklch(.25 .016 60);
+  --line:oklch(.31 .016 60);--edge:oklch(.52 .02 60);
+  --text:oklch(.94 .012 80);--muted:oklch(.74 .02 70);
+  --amber:oklch(.80 .15 72);--amber-hover:oklch(.86 .13 78);--amber-ink:oklch(.20 .03 60);--amber-text:oklch(.84 .14 76);
+  --amber-soft:oklch(.80 .15 72 / .14);--ring:oklch(.80 .15 72);
+  --mint:oklch(.83 .13 160);--mint-soft:oklch(.83 .13 160 / .14);
+  --coral:oklch(.72 .16 28);--coral-soft:oklch(.72 .16 28 / .14);
+  --check-a:oklch(.25 .016 60);--check-b:oklch(.205 .014 60);
+  --shadow:0 30px 80px -20px oklch(0 0 0 / .7);
+  --logo-accent:var(--amber);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:oklch(.975 .006 75);--surface:oklch(.995 .003 75);--raised:oklch(.945 .01 75);
+  --line:oklch(.89 .012 70);--edge:oklch(.58 .02 65);
+  --text:oklch(.24 .02 60);--muted:oklch(.45 .02 60);
+  --amber:oklch(.80 .15 72);--amber-hover:oklch(.75 .15 68);--amber-ink:oklch(.20 .03 60);--amber-text:oklch(.50 .12 60);
+  --amber-soft:oklch(.80 .15 72 / .2);--ring:oklch(.55 .13 62);
+  --mint:oklch(.48 .11 160);--mint-soft:oklch(.70 .13 160 / .18);
+  --coral:oklch(.52 .18 28);--coral-soft:oklch(.72 .16 28 / .16);
+  --check-a:oklch(.92 .01 75);--check-b:oklch(.995 .003 75);
+  --shadow:0 30px 80px -24px oklch(.3 .03 60 / .35);
+  --logo-accent:oklch(.62 .15 62);
+}
+:root{
+  --fs-s:.8rem;--fs-0:1rem;--fs-1:1.25rem;--fs-2:1.563rem;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --r-in:10px;--r-panel:16px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  accent-color:var(--ring);caret-color:var(--ring);
+}
+@font-face{font-family:Nunito;src:url(vendor/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@property --mix{syntax:'<percentage>';inherits:true;initial-value:50%}
+
+/* ===== Base ===== */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-width:thin;scrollbar-color:var(--line) transparent;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;font:var(--fs-0)/1.5 Nunito,system-ui,sans-serif;color:var(--text);background:var(--bg)}
+::selection{background:var(--amber);color:var(--amber-ink)}
+h1,h2,h3{margin:0;line-height:1.2}
+p{margin:0}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:var(--s4);top:-60px;z-index:10;padding:var(--s2) var(--s4);border-radius:999px;background:var(--amber);color:var(--amber-ink);font-weight:800;text-decoration:none}
+.skip:focus{top:var(--s3)}
+
+/* buttons */
+button,.btn{font:inherit;font-weight:800;cursor:pointer;border-radius:999px;min-height:44px;padding:0 var(--s5);border:2px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);text-decoration:none;color:var(--text);background:none;transition:background-color .15s,border-color .15s,color .15s,transform .16s var(--ease-out)}
+button:active,.btn:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary{background:var(--amber);color:var(--amber-ink)}
+.ghost{border-color:var(--line)}
+.link{min-height:44px;padding:0 var(--s1);font-weight:700;text-decoration:underline 2px var(--line);text-underline-offset:4px}
+.icon-btn{width:44px;padding:0;border-radius:50%}
+.icon-btn svg{width:20px;height:20px}
+
+/* fields */
+label,.label{font-weight:800;display:block;margin:0 0 6px}
+input[type=number],input[type=text],select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:var(--s2) var(--s3);border:2px solid var(--edge);border-radius:var(--r-in);background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums;transition:border-color .15s}
+select{cursor:pointer}
+:is(input[type=number],input[type=text],select):focus-visible{border-color:var(--ring);outline:3px solid var(--amber-soft);outline-offset:0}
+input[type=color]{width:56px;height:44px;padding:4px;border:2px solid var(--edge);border-radius:var(--r-in);background:var(--bg);cursor:pointer;flex:none}
+input[type=range]{width:100%;min-height:32px;margin:0}
+.hint{font-size:var(--fs-s);color:var(--muted);margin-top:6px}
+.check{display:flex;align-items:center;gap:var(--s3);min-height:44px;cursor:pointer;font-weight:700;margin:0}
+.check input{width:20px;height:20px;margin:0;flex:none}
+.range label{display:flex;justify-content:space-between;align-items:center}
+.range output{font-variant-numeric:tabular-nums;font-weight:900;font-size:var(--fs-s);min-width:4ch;text-align:right}
+.ends{display:flex;justify-content:space-between;font-size:var(--fs-s);color:var(--muted);font-weight:700}
+
+/* ===== Top bar ===== */
+.top{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:3}
+.top h1{margin-right:auto}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.brand svg{width:44px;height:44px}
+.brand b{font-size:var(--fs-2);font-weight:900;letter-spacing:-.02em}
+.top .local{font-size:.9rem;color:var(--muted);display:flex;align-items:center;gap:var(--s2)}
+.top .local svg{width:18px;height:18px;color:var(--mint);flex:none}
+.theme svg{width:22px;height:22px}
+:root:not([data-theme=light]) .theme .sun,:root[data-theme=light] .theme .moon{display:none}
+
+/* ===== Layout: work area + settings sidebar (no floating cards) ===== */
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100dvh - 69px)}
+.work{padding:var(--s5) var(--s6) 0;min-width:0;display:flex;flex-direction:column}
+.set{background:var(--surface);border-left:1px solid var(--line);position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.set-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s1) var(--s3);padding:var(--s5) var(--s5) var(--s3);transition:background-color .2s}
+.set.scoped :is(.set-head,.scope-acts){background:var(--amber-soft)}
+.set.scoped .set-head span{color:var(--text)}
+.scope-acts{display:flex;flex-wrap:wrap;gap:0 var(--s4);padding:0 var(--s4) var(--s2)}
+.prof-row{display:flex;gap:var(--s2);align-items:center}
+.prof-row :is(select,input){flex:1;min-width:0}
+.prof-row button{flex:none}
+.prof-msg:has(#prof-msg:empty){display:none}
+.prof-msg .link{min-height:32px;font-size:inherit}
+.prof-links{display:flex;flex-wrap:wrap;gap:0 var(--s4);margin-top:var(--s1)}
+.prof-links .link{min-height:36px;font-size:.9rem}
+.set-head h2{font-size:var(--fs-1);font-weight:900}
+.set-head span{font-size:var(--fs-s);color:var(--muted);font-weight:700}
+.sec{padding:var(--s4) var(--s5) var(--s5);box-shadow:inset 0 1px 0 var(--line);display:grid;gap:var(--s4)}
+.sec legend{font-size:var(--fs-0);font-weight:900;padding:0;margin:0}
+fieldset{border:0;margin:0;min-width:0}
+.sec-foot{padding:var(--s4) var(--s5) var(--s6);border-top:1px solid var(--line)}
+
+/* chip radios */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:999px;font-weight:800;font-size:.9rem;cursor:pointer;margin:0;transition:border-color .15s,background-color .15s,transform .16s var(--ease-out)}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){border-color:var(--ring);background:var(--amber-soft);color:var(--amber-text)}
+.chip:has(input:focus-visible){outline:3px solid var(--ring);outline-offset:2px}
+.chip:active{transform:scale(.97)}
+
+/* show only what applies (native :has, no JS) */
+.set:has(:is(#fmt-png,#fmt-qoi,#fmt-ico):checked) :is(.q,.target),
+.set:has(#fmt-webp:checked):has(#webp-lossless:checked) :is(.q,.target),
+.set:has(#fmt-avif:checked):has(#avif-lossless:checked) :is(.q,.target),
+.set:has(#fmt-jxl:checked):has(#jxl-lossless:checked) :is(.q,.target),
+.set:has(#fmt-ico:checked) :is(.resize,.palette){opacity:.45;pointer-events:none}
+.lossless-note{display:none}
+.set:has(:is(#fmt-png,#fmt-qoi,#fmt-ico):checked) .lossless-note,
+.set:has(#fmt-webp:checked):has(#webp-lossless:checked) .lossless-note,
+.set:has(#fmt-avif:checked):has(#avif-lossless:checked) .lossless-note,
+.set:has(#fmt-jxl:checked):has(#jxl-lossless:checked) .lossless-note{display:block}
+.adv{border-top:1px dashed var(--line);padding-top:var(--s2)}
+.adv summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:var(--s2);list-style:none;color:var(--amber-text)}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary::before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s var(--ease-out)}
+.adv[open] summary::before{transform:rotate(45deg)}
+.adv-body{display:grid;gap:var(--s3);padding-top:var(--s2)}
+.opt{display:none;gap:var(--s3)}
+.set:has(#fmt-jpeg:checked) .opt-jpeg,.set:has(#fmt-webp:checked) .opt-webp,.set:has(#fmt-avif:checked) .opt-avif,
+.set:has(#fmt-jxl:checked) .opt-jxl,.set:has(#fmt-png:checked) .opt-png,.set:has(:is(#fmt-keep,#fmt-qoi,#fmt-ico):checked) .opt-none{display:grid}
+.set:has(#webp-lossless:not(:checked)) .webp-nl{display:none}
+.rz{display:none;gap:var(--s3)}
+.set:has(#rz-long:checked) .rz-long,.set:has(#rz-pct:checked) .rz-pct,.set:has(:is(#rz-fit,#rz-exact):checked) .rz-box,.set:has(#rz-exact:checked) .rz-exact{display:grid}
+.rz-box{grid-template-columns:1fr auto 1fr;align-items:end}
+.rz-box .x{padding-bottom:10px;color:var(--muted);font-weight:800}
+.set:has(#rz-none:checked) :is(.enlarge,.method){display:none}
+.set:has(#rz-exact:checked) .enlarge{display:none}
+.set:has(#method-browser:checked) .wasm-only{display:none}
+.method{display:grid;gap:var(--s3)}
+.pal{display:none;gap:var(--s3)}
+.set:has(#palette:checked) .pal{display:grid}
+.bg-row{display:none;align-items:center;gap:var(--s3)}
+.set:has(#fmt-jpeg:checked) .bg-row{display:flex}
+.bg-row label{margin:0}
+.bg-row .sub{display:block;font-weight:600;color:var(--muted);font-size:var(--fs-s)}
+
+/* ===== Drop zone ===== */
+.drop{display:grid;justify-items:center;gap:6px;padding:var(--s7) var(--s5);border:2px dashed var(--edge);border-radius:var(--r-panel);text-align:center;cursor:pointer;transition:border-color .2s,background-color .2s}
+.drop>svg{width:64px;height:64px;margin-bottom:var(--s2);transition:transform .25s var(--ease-out)}
+.drop strong{font-size:var(--fs-1);font-weight:900}
+.drop p{color:var(--muted)}
+.drop .more{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--s1) var(--s4);margin-top:var(--s3)}
+.drop.compact{grid-template-columns:auto 1fr auto;justify-items:start;text-align:left;padding:var(--s3) var(--s4);gap:2px var(--s4)}
+.drop.compact>svg{width:36px;height:36px;margin:0;grid-row:span 2}
+.drop.compact strong{font-size:var(--fs-0)}
+.drop.compact p{font-size:.9rem}
+.drop.compact .more{grid-row:1/3;grid-column:3;margin:0}
+.drop.compact #pick{background:none;color:var(--text);border-color:var(--line)} /* one primary per view: Download takes over */
+.drop.over{border-style:solid;border-color:var(--ring);background:var(--amber-soft)}
+.drop.over>svg{transform:scale(1.08,.86)}
+kbd{font:800 .75rem/1 ui-monospace,monospace;border:1px solid var(--edge);border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:var(--text)}
+.empty-note{margin:var(--s5) var(--s1) 0;color:var(--muted);font-size:.92rem;max-width:60ch}
+
+/* ===== Queue: one list, hairline dividers ===== */
+.queue{list-style:none;margin:var(--s5) 0 0;padding:0;flex:1}
+.queue:empty{display:none}
+.item{display:grid;grid-template-columns:28px 64px minmax(0,1fr) auto auto auto;align-items:center;gap:var(--s3);padding:var(--s3) var(--s2) var(--s3) 0;border-top:1px solid var(--line);position:relative;animation:rise .25s var(--ease-out) both}
+.item:last-child{border-bottom:1px solid var(--line)}
+.pick{display:grid;place-items:center;min-height:44px;margin:0;cursor:pointer}
+.pick input{width:20px;height:20px;margin:0}
+.item:has(.sel:checked){background:var(--surface);box-shadow:inset 3px 0 0 var(--ring)}
+.own{display:inline-block;padding:0 8px;border-radius:999px;background:var(--raised);color:var(--text);font-weight:800}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4);margin-top:var(--s4)}
+.qhead .hint{margin:0}
+.qhead:not([hidden])+.queue{margin-top:var(--s1)}
+.selbar{display:flex;align-items:center;gap:0 var(--s3);font-weight:800}
+.use{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4)}
+.thumb{width:64px;height:64px;border-radius:var(--r-in);object-fit:cover;background:var(--raised);display:block}
+.item .name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.item .meta b{color:var(--text);font-weight:800}
+.item .err{color:var(--coral);font-weight:700}
+.sizes{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sizes s{color:var(--muted);text-decoration:line-through 2px var(--line);font-weight:700;font-size:.9rem}
+.sizes b{font-weight:900}
+.pill{padding:3px 10px;border-radius:999px;font-weight:900;font-size:.85rem;background:var(--mint-soft);color:var(--mint)}
+.pill.grew{background:var(--coral-soft);color:var(--coral)}
+.pill.same{background:var(--raised);color:var(--muted)}
+.acts{display:flex;align-items:center;gap:2px}
+.acts .btn{min-height:40px;padding:0 14px;font-size:.9rem}
+.item.busy::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:30%;background:var(--amber);animation:slide 1s var(--ease-out) infinite}
+.item.wait .sizes,.item.busy .sizes{opacity:.5}
+
+/* totals bar */
+.total{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin:var(--s5) calc(-1 * var(--s6)) 0;padding:var(--s3) var(--s6);border-top:1px solid var(--line);background:var(--bg)}
+.total p{margin-right:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted)}
+.total p b{color:var(--text);font-weight:900}
+.total p .saved{color:var(--mint)}
+
+/* ===== Compare dialog: A/B with pan and zoom ===== */
+dialog{border:0;border-radius:var(--r-panel);padding:0;width:min(1400px,calc(100vw - 32px));height:calc(100dvh - 32px);max-height:none;color:var(--text);background:var(--surface);box-shadow:var(--shadow);opacity:0;transform:translateY(14px) scale(.97);transition:opacity .2s ease,transform .25s var(--ease-out),overlay .25s allow-discrete,display .25s allow-discrete}
+dialog[open]{opacity:1;transform:none;display:flex;flex-direction:column}
+@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.97)}}
+dialog::backdrop{background:oklch(.1 .01 60 / 0);transition:background-color .25s,overlay .25s allow-discrete,display .25s allow-discrete}
+dialog[open]::backdrop{background:oklch(.1 .01 60 / .75)}
+@starting-style{dialog[open]::backdrop{background:oklch(.1 .01 60 / 0)}}
+.dlg-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3) var(--s2) var(--s5);border-bottom:1px solid var(--line)}
+.dlg-head h2{font-size:var(--fs-0);font-weight:900;margin-right:auto;overflow-wrap:anywhere}
+.zoom{display:flex;align-items:center;gap:2px}
+.zoom .pct{min-width:8ch;padding:0 var(--s3);font-variant-numeric:tabular-nums}
+.stage{position:relative;flex:1 1 auto;min-height:220px;overflow:hidden;background:var(--bg);touch-action:none;cursor:grab;user-select:none}
+.stage.panning{cursor:grabbing}
+.layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.layer.r{clip-path:inset(0 0 0 var(--mix))}
+.layer img{position:absolute;left:0;top:0;transform-origin:0 0;object-fit:contain;max-width:none}
+.layer img.px{image-rendering:pixelated}
+.stage.alpha .layer img{background:repeating-conic-gradient(var(--check-a) 0 25%,var(--check-b) 0 50%) 0 0/16px 16px}
+.handle{position:absolute;top:0;bottom:0;left:var(--mix);width:44px;margin-left:-22px;cursor:ew-resize;z-index:1}
+.handle::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--text)}
+.handle::after{content:'';position:absolute;top:50%;left:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--text) linear-gradient(90deg,transparent 11px,var(--bg) 11px 13px,transparent 13px 23px,var(--bg) 23px 25px,transparent 25px) center/100% 12px no-repeat;box-shadow:0 4px 14px -4px oklch(0 0 0 / .6)}
+.stage:has(#c-mix:focus-visible) .handle::after{outline:3px solid var(--ring);outline-offset:2px}
+.tag{position:absolute;top:var(--s3);padding:2px 10px;border-radius:999px;font-size:var(--fs-s);font-weight:900;pointer-events:none;background:var(--surface);color:var(--text);z-index:1}
+.tag-l{left:var(--s3)}.tag-r{right:var(--s3);background:var(--amber);color:var(--amber-ink)}
+.status{position:absolute;left:50%;bottom:var(--s3);transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:var(--surface);font-weight:800;font-size:var(--fs-s);z-index:1}
+.zoom-hint{font-size:var(--fs-s);color:var(--muted);padding:var(--s2) var(--s5)}
+.sides{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);flex:none;max-height:45%;overflow:auto}
+.side{padding:var(--s3) var(--s5) var(--s4);display:grid;gap:var(--s2);align-content:start}
+.side+.side{border-left:1px solid var(--line)}
+.side .info{font-size:.9rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.side .info b{color:var(--text)}
+.side .info .saved{color:var(--mint)}
+.side .info .grew{color:var(--coral)}
+.try{display:grid;grid-template-columns:auto 1fr;gap:var(--s2) var(--s3);align-items:center}
+.try>label{margin:0}
+.try .range{grid-column:1/-1}
+.side>button{justify-self:start}
+
+@media (hover:hover) and (pointer:fine){
+  .primary:hover:not(:disabled){background:var(--amber-hover)}
+  .ghost:hover:not(:disabled){border-color:var(--ring)}
+  .link:hover{text-decoration-color:var(--amber)}
+  .chip:hover:not(:has(input:checked)){border-color:var(--edge)}
+  .drop:hover{border-color:var(--ring)}
+  .drop:hover>svg{transform:scale(1.06,.9)}
+  .icon-btn:hover{background:var(--raised)}
+  .item:hover:not(:has(.sel:checked)){background:var(--surface)}
+}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+
+@media (min-width:1001px){#sel-edit{display:none}}
+@media (max-width:1000px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .set{position:static;height:auto;border-left:0;border-top:1px solid var(--line)}
+  .work{padding:var(--s4) var(--s4) 0}
+  .total{margin:var(--s4) calc(-1 * var(--s4)) 0;padding:var(--s3) var(--s4)}
+  .top{padding:10px var(--s4)}
+}
+@media (max-width:700px){
+  .sides{grid-template-columns:1fr}
+  .side+.side{border-left:0;border-top:1px solid var(--line)}
+  .zoom-hint{display:none}
+}
+@media (max-width:600px){
+  .item{grid-template-columns:28px 56px minmax(0,1fr) auto;grid-template-areas:"c t n x" "c t s s" "a a a a";gap:var(--s1) var(--s3)}
+  .pick{grid-area:c}
+  .thumb{grid-area:t;width:56px;height:56px}
+  .item .txt{grid-area:n;min-width:0}
+  .item .sizes{grid-area:s}
+  .item .acts{grid-area:a;justify-content:flex-end}
+  .item .rm{grid-area:x}
+  .drop{padding:var(--s6) var(--s4)}
+  .drop.compact{grid-template-columns:auto 1fr}
+  .drop.compact .more{grid-row:auto;grid-column:1/-1;justify-content:flex-start}
+  .total p,.selbar{flex-basis:100%}
+  .total{gap:var(--s1) var(--s2)}
+  .total #clear{border-color:transparent;padding:0 var(--s3)}
+  .total #zip{margin-left:auto}
+  .top .local{display:none}
+  .dlg-head{padding-left:var(--s4)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#queue">Skip to images</a>
+<header class="top">
+  <h1><a class="brand" href="./" aria-label="Squish, start over">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path stroke="var(--logo-accent)" d="M3.5 16l5 8-5 8M44.5 16l-5 8 5 8"/><rect x="13.5" y="16.5" width="21" height="15" rx="4.5" stroke="currentColor"/></g><circle cx="29" cy="21.5" r="2" fill="currentColor"/><path fill="currentColor" d="M15 30.5l5.5-6 4 4 2-2 4.5 4z"/></svg>
+    <b>squish</b>
+  </a></h1>
+  <p class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Runs in your browser. Nothing is uploaded.</span></p>
+  <button type="button" class="icon-btn theme" id="theme" aria-label="Switch to light theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+  </button>
+</header>
+
+<div class="app">
+  <main class="work" aria-label="Images">
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path stroke="var(--logo-accent)" d="M3.5 16l5 8-5 8M44.5 16l-5 8 5 8"/><rect x="13.5" y="16.5" width="21" height="15" rx="4.5" stroke="currentColor"/></g><circle cx="29" cy="21.5" r="2" fill="currentColor"/><path fill="currentColor" d="M15 30.5l5.5-6 4 4 2-2 4.5 4z"/></svg>
+      <strong>Drop images here</strong>
+      <p>JPG, PNG, WebP, AVIF, JPEG XL, QOI, GIF, BMP, iPhone HEIC. Paste with <kbd>Ctrl</kbd> <kbd>V</kbd>.</p>
+      <span class="more"><button type="button" class="primary" id="pick">Choose images</button><button type="button" class="link" id="pick-dir">Choose a folder</button></span>
+    </div>
+    <input class="sr" type="file" id="files" multiple accept="image/*,.heic,.heif,.jxl,.qoi" tabindex="-1" aria-hidden="true">
+    <input class="sr" type="file" id="dir" webkitdirectory tabindex="-1" aria-hidden="true">
+
+    <div class="qhead" id="qhead" hidden>
+      <label class="check"><input type="checkbox" id="sel-all">Select all</label>
+      <p class="hint">Tick images to give them their own settings.</p>
+    </div>
+    <ul class="queue" id="queue" tabindex="-1" aria-live="polite" aria-label="Your images"></ul>
+    <p class="empty-note" id="empty-note">Your settings are remembered in this browser. Change them any time and every image is redone. Tick images to give them their own settings, or open <b>Compare</b> on a result to try other settings side by side.</p>
+
+    <div class="total" id="total" hidden>
+      <p id="sum"></p>
+      <span class="selbar" id="selbar" hidden><b id="sel-n"></b><button type="button" class="link" id="sel-edit">Edit settings</button><button type="button" class="link" id="sel-clear">Deselect</button></span>
+      <button type="button" class="ghost" id="clear">Clear all</button>
+      <button type="button" class="primary" id="zip">Download all (.zip)</button>
+    </div>
+  </main>
+
+  <form class="set" id="set" aria-labelledby="set-title">
+    <div class="set-head"><h2 id="set-title">Settings for all images</h2><span id="set-note">Saved in this browser</span></div>
+    <div class="scope-acts" id="scope-acts" hidden>
+      <button type="button" class="link" id="revert">Go back to shared settings</button>
+      <button type="button" class="link" id="sel-done">Done</button>
+    </div>
+
+    <div class="sec prof">
+      <div>
+        <label for="profile">Profile</label>
+        <div class="prof-row" id="prof-pick">
+          <select id="profile"></select>
+          <button type="button" class="ghost" id="prof-save">Save as profile</button>
+        </div>
+        <div class="prof-row" id="prof-new" hidden>
+          <label for="prof-name" class="sr">Profile name</label>
+          <input type="text" id="prof-name" maxlength="40" autocomplete="off" placeholder="Profile name">
+          <button type="button" class="ghost" id="prof-ok">Save</button>
+          <button type="button" class="link" id="prof-cancel">Cancel</button>
+        </div>
+        <p class="hint" id="prof-hint"></p>
+        <p class="hint prof-msg" aria-live="polite"><span id="prof-msg"></span> <button type="button" class="link" id="prof-undo" hidden>Undo</button></p>
+        <div class="prof-links">
+          <button type="button" class="link" id="prof-del" hidden>Delete this profile</button>
+          <button type="button" class="link" id="prof-export">Export profiles</button>
+          <button type="button" class="link" id="prof-import">Import profiles</button>
+        </div>
+        <input class="sr" type="file" id="prof-file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+      </div>
+    </div>
+
+    <fieldset class="sec">
+      <legend>Convert to</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="fmt" value="keep" id="fmt-keep">Same as original</label>
+        <label class="chip"><input type="radio" name="fmt" value="jpeg" id="fmt-jpeg">JPG</label>
+        <label class="chip"><input type="radio" name="fmt" value="webp" id="fmt-webp">WebP</label>
+        <label class="chip"><input type="radio" name="fmt" value="avif" id="fmt-avif">AVIF</label>
+        <label class="chip"><input type="radio" name="fmt" value="jxl" id="fmt-jxl">JPEG XL</label>
+        <label class="chip"><input type="radio" name="fmt" value="png" id="fmt-png">PNG</label>
+        <label class="chip"><input type="radio" name="fmt" value="qoi" id="fmt-qoi">QOI</label>
+        <label class="chip"><input type="radio" name="fmt" value="ico" id="fmt-ico">ICO</label>
+      </div>
+      <p class="hint" id="fmt-hint"></p>
+
+      <div class="q range">
+        <label for="quality">Quality <output for="quality" data-of="quality"></output></label>
+        <input type="range" id="quality" name="quality" min="1" max="100" step="1">
+        <div class="ends"><span>Smaller file</span><span>Sharper image</span></div>
+      </div>
+      <p class="hint lossless-note">Lossless: quality and max file size don't apply.</p>
+      <div class="target">
+        <label for="targetKB">Max file size, KB</label>
+        <input type="number" id="targetKB" name="targetKB" min="0" step="10" inputmode="numeric">
+        <p class="hint">Leave empty to use the quality above. Otherwise Squish lowers quality until each image fits.</p>
+      </div>
+
+      <details class="adv" id="adv">
+        <summary>Advanced options</summary>
+        <div class="adv-body">
+          <p class="hint opt opt-none">This format has no extra options.</p>
+          <div class="opt opt-jpeg">
+            <label class="check"><input type="checkbox" name="adv.jpeg.progressive">Progressive (loads blurry-first)</label>
+            <div><label for="jpeg-sub">Colour detail</label>
+              <select id="jpeg-sub" name="adv.jpeg.subsample"><option value="auto">Automatic</option><option value="420">Half (4:2:0), smaller</option><option value="444">Full (4:4:4), sharper colour edges</option></select></div>
+            <div class="range"><label for="jpeg-smooth">Smoothing <output for="jpeg-smooth" data-of="jpeg-smooth"></output></label><input type="range" id="jpeg-smooth" name="adv.jpeg.smoothing" min="0" max="100"></div>
+            <label class="check"><input type="checkbox" name="adv.jpeg.trellis">Trellis quantization (slower, a bit smaller)</label>
+            <label class="check"><input type="checkbox" name="adv.jpeg.grayscale">Black and white</label>
+          </div>
+          <div class="opt opt-webp">
+            <label class="check"><input type="checkbox" name="adv.webp.lossless" id="webp-lossless">Lossless</label>
+            <div class="range webp-nl"><label for="webp-nl">Near-lossless <output for="webp-nl" data-of="webp-nl"></output></label><input type="range" id="webp-nl" name="adv.webp.nearLossless" min="0" max="100"><p class="hint">100 keeps exact pixels. Lower allows tiny changes for smaller files.</p></div>
+            <div class="range"><label for="webp-effort">Effort <output for="webp-effort" data-of="webp-effort"></output></label><input type="range" id="webp-effort" name="adv.webp.effort" min="0" max="6"><div class="ends"><span>Faster</span><span>Smaller</span></div></div>
+            <div class="range"><label for="webp-aq">Transparency quality <output for="webp-aq" data-of="webp-aq"></output></label><input type="range" id="webp-aq" name="adv.webp.alphaQuality" min="0" max="100"></div>
+            <label class="check"><input type="checkbox" name="adv.webp.sharpYuv">Sharp colour conversion (crisper edges)</label>
+          </div>
+          <div class="opt opt-avif">
+            <label class="check"><input type="checkbox" name="adv.avif.lossless" id="avif-lossless">Lossless</label>
+            <div class="range"><label for="avif-effort">Effort <output for="avif-effort" data-of="avif-effort"></output></label><input type="range" id="avif-effort" name="adv.avif.effort" min="0" max="10"><div class="ends"><span>Faster</span><span>Smaller</span></div></div>
+            <div><label for="avif-sub">Colour detail</label>
+              <select id="avif-sub" name="adv.avif.subsample"><option value="420">Half (4:2:0), smaller</option><option value="444">Full (4:4:4), sharper colour edges</option></select></div>
+            <div class="range"><label for="avif-sharp">Sharpness <output for="avif-sharp" data-of="avif-sharp"></output></label><input type="range" id="avif-sharp" name="adv.avif.sharpness" min="0" max="7"></div>
+            <div class="range"><label for="avif-dn">Noise reduction <output for="avif-dn" data-of="avif-dn"></output></label><input type="range" id="avif-dn" name="adv.avif.denoise" min="0" max="50"></div>
+            <label class="check"><input type="checkbox" name="adv.avif.sharpYuv">Sharp colour conversion (crisper edges)</label>
+          </div>
+          <div class="opt opt-jxl">
+            <label class="check"><input type="checkbox" name="adv.jxl.lossless" id="jxl-lossless">Lossless</label>
+            <div class="range"><label for="jxl-effort">Effort <output for="jxl-effort" data-of="jxl-effort"></output></label><input type="range" id="jxl-effort" name="adv.jxl.effort" min="1" max="9"><div class="ends"><span>Faster</span><span>Smaller</span></div></div>
+            <label class="check"><input type="checkbox" name="adv.jxl.progressive">Progressive</label>
+          </div>
+          <div class="opt opt-png">
+            <div class="range"><label for="png-effort">Optimisation effort <output for="png-effort" data-of="png-effort"></output></label><input type="range" id="png-effort" name="adv.png.effort" min="0" max="6"><div class="ends"><span>Faster</span><span>Smaller</span></div></div>
+            <label class="check"><input type="checkbox" name="adv.png.interlace">Interlaced (loads blurry-first, a bit bigger)</label>
+          </div>
+        </div>
+      </details>
+    </fieldset>
+
+    <fieldset class="sec">
+      <legend>Rotate</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="rotate" value="0">None</label>
+        <label class="chip"><input type="radio" name="rotate" value="90">90° right</label>
+        <label class="chip"><input type="radio" name="rotate" value="180">180°</label>
+        <label class="chip"><input type="radio" name="rotate" value="270">90° left</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="sec resize">
+      <legend>Resize</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="resize" value="none" id="rz-none">Keep size</label>
+        <label class="chip"><input type="radio" name="resize" value="long" id="rz-long">Longest side</label>
+        <label class="chip"><input type="radio" name="resize" value="pct" id="rz-pct">Percent</label>
+        <label class="chip"><input type="radio" name="resize" value="fit" id="rz-fit">Fit in box</label>
+        <label class="chip"><input type="radio" name="resize" value="exact" id="rz-exact">Exact size</label>
+      </div>
+      <div class="rz rz-long"><div><label for="long">Longest side, px</label><input type="number" id="long" name="long" min="16" max="16384" list="px" inputmode="numeric"></div></div>
+      <div class="rz rz-pct"><div><label for="pct">Scale, %</label><input type="number" id="pct" name="pct" min="1" max="400" inputmode="numeric"></div></div>
+      <div class="rz rz-box">
+        <div><label for="w">Width, px</label><input type="number" id="w" name="w" min="16" max="16384" list="px" inputmode="numeric"></div>
+        <span class="x" aria-hidden="true">×</span>
+        <div><label for="h">Height, px</label><input type="number" id="h" name="h" min="16" max="16384" list="px" inputmode="numeric"></div>
+      </div>
+      <datalist id="px"><option value="1080"><option value="1280"><option value="1600"><option value="1920"><option value="2560"><option value="3840"></datalist>
+      <p class="hint rz rz-exact">Exact size stretches each image to these numbers, ignoring its proportions.</p>
+      <label class="check enlarge"><input type="checkbox" name="noEnlarge">Never make images bigger</label>
+      <div class="method">
+        <div><label for="method">Method</label>
+          <select id="method" name="method">
+            <option value="lanczos3">Lanczos3 (sharpest)</option>
+            <option value="mitchell">Mitchell (balanced)</option>
+            <option value="catrom">Catmull-Rom</option>
+            <option value="triangle">Triangle (softest)</option>
+            <option value="magicKernelSharp2021">Magic Kernel Sharp</option>
+            <option value="hqx">hqx (pixel art, enlarges 2-4×)</option>
+            <option value="browser" id="method-browser">Browser (fastest)</option>
+          </select></div>
+        <label class="check wasm-only"><input type="checkbox" name="linearRGB">Resize in linear light (truer brightness)</label>
+        <label class="check wasm-only"><input type="checkbox" name="premultiply">Premultiply transparency (no dark edges)</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="sec palette">
+      <legend>Colours</legend>
+      <label class="check"><input type="checkbox" name="palette" id="palette">Reduce colours</label>
+      <div class="pal">
+        <div class="range"><label for="colors">Colours <output for="colors" data-of="colors"></output></label><input type="range" id="colors" name="colors" min="2" max="256"></div>
+        <label class="check"><input type="checkbox" name="dither">Dithering (smoother gradients)</label>
+        <p class="hint">Great for logos, screenshots and drawings. Pair it with PNG or lossless WebP.</p>
+      </div>
+      <div class="bg-row"><input type="color" id="bg" name="bg"><label for="bg">Fill behind transparent areas<span class="sub">JPG can't be transparent</span></label></div>
+    </fieldset>
+
+    <div class="sec">
+      <div>
+        <label for="suffix">Add to file names</label>
+        <input type="text" id="suffix" name="suffix" maxlength="40" autocomplete="off" spellcheck="false">
+        <p class="hint" id="suffix-eg"></p>
+      </div>
+    </div>
+    <div class="sec-foot"><button type="button" class="link" id="reset">Reset all settings</button></div>
+  </form>
+</div>
+
+<dialog id="cmp" aria-labelledby="c-title">
+  <div class="dlg-head">
+    <h2 id="c-title"></h2>
+    <div class="zoom">
+      <button type="button" class="icon-btn" id="z-out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button type="button" class="pct" id="z-fit" title="Fit to screen">Fit</button>
+      <button type="button" class="icon-btn" id="z-in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+    </div>
+    <button type="button" class="icon-btn" id="c-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="stage" id="c-stage">
+    <div class="layer l"><img id="c-l" alt="" draggable="false"></div>
+    <div class="layer r"><img id="c-r" alt="" draggable="false"></div>
+    <div class="handle" aria-hidden="true"></div>
+    <span class="tag tag-l" id="c-tl"></span><span class="tag tag-r" id="c-tr"></span>
+    <span class="status" id="c-status" hidden></span>
+    <input class="sr" type="range" id="c-mix" min="0" max="100" value="50" aria-label="Move the divider between the left and right image">
+  </div>
+  <p class="zoom-hint">Scroll or pinch to zoom, drag to move around, drag the divider to compare. Double-click toggles actual size.</p>
+  <div class="sides">
+    <div class="side">
+      <label for="c-lsel" class="sr">Left side</label>
+      <select id="c-lsel"><option value="orig">Original</option><option value="cur">Current settings</option></select>
+      <p class="info" id="c-linfo"></p>
+    </div>
+    <div class="side">
+      <label for="c-rsel" class="sr">Right side</label>
+      <select id="c-rsel"><option value="cur">Current settings</option><option value="try">Try other settings</option></select>
+      <div class="try" id="c-try" hidden>
+        <label for="c-fmt">Format</label>
+        <select id="c-fmt"><option value="jpeg">JPG</option><option value="webp">WebP</option><option value="avif">AVIF</option><option value="jxl">JPEG XL</option><option value="png">PNG</option><option value="qoi">QOI</option></select>
+        <div class="range"><label for="c-q">Quality <output for="c-q" data-of="c-q"></output></label><input type="range" id="c-q" min="1" max="100"></div>
+      </div>
+      <p class="info" id="c-rinfo"></p>
+      <div class="use" id="c-use-row" hidden><button type="button" class="primary" id="c-use">Use for this image</button><button type="button" class="link" id="c-use-all">Use for all images</button></div>
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

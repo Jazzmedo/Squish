@@ -1,0 +1,58 @@
+# CasaOS app definition. Install with:
+#   docker compose build && casaos-cli app-management install -f casaos-compose.yml
+# Nothing to configure: images are processed in the visitor's browser, the container only serves static files.
+name: squish
+services:
+  squish:
+    image: squish:latest
+    pull_policy: never          # image is built locally from this folder
+    container_name: squish
+    restart: unless-stopped
+    ports:
+      - target: 8080
+        published: "8777"
+        protocol: tcp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      TZ: Etc/UTC
+    # static nginx: tiny footprint
+    cpus: 0.5
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+    x-casaos:
+      ports:
+        - container: "8080"
+          description: { en_us: "Web UI" }
+
+x-casaos:
+  architectures: [amd64, arm64]
+  main: squish
+  store_app_id: squish
+  category: Utilities
+  author: Hanafi
+  developer: Hanafi
+  title: { en_us: Squish }
+  tagline: { en_us: "Compress, resize and convert images in your browser" }
+  description:
+    en_us: |
+      Self-hosted image compressor and converter. Drop one image or a whole folder, resize in bulk,
+      and convert to JPG (mozjpeg), WebP, AVIF, JPEG XL, PNG (oxipng) or ICO. Reads iPhone HEIC.
+      Everything runs in your browser with WebAssembly: images are never uploaded to the server.
+      Settings are remembered, results download one by one or as a ZIP.
+  icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9IiMxZDE3MTIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoOCkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzIj48cGF0aCBzdHJva2U9IiNmOGFjM2QiIGQ9Ik0zLjUgMTZsNSA4LTUgOE00NC41IDE2bC01IDggNSA4Ii8+PHJlY3QgeD0iMTMuNSIgeT0iMTYuNSIgd2lkdGg9IjIxIiBoZWlnaHQ9IjE1IiByeD0iNC41IiBzdHJva2U9IiNlZmVhZTIiLz48Y2lyY2xlIGN4PSIyOSIgY3k9IjIxLjUiIHI9IjIiIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIgZD0iTTE1IDMwLjVsNS41LTYgNCA0IDItMiA0LjUgNHoiLz48L2c+PC9zdmc+Cg=="
+  thumbnail: ""
+  screenshot_link: []
+  index: /
+  port_map: "8777"
+  scheme: http
+  tips:
+    before_install:
+      en_us: |
+        Build the image first in the Squish folder: docker compose build
+        Then open the app on port 8777.

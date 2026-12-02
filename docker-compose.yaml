@@ -1,0 +1,70 @@
+name: squish
+services:
+    squish:
+        cap_drop:
+            - ALL
+        cpus: 0.5
+        container_name: squish
+        environment:
+            TZ: Etc/UTC
+        image: squish:latest
+        labels:
+            icon: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9IiMxZDE3MTIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoOCkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzIj48cGF0aCBzdHJva2U9IiNmOGFjM2QiIGQ9Ik0zLjUgMTZsNSA4LTUgOE00NC41IDE2bC01IDggNSA4Ii8+PHJlY3QgeD0iMTMuNSIgeT0iMTYuNSIgd2lkdGg9IjIxIiBoZWlnaHQ9IjE1IiByeD0iNC41IiBzdHJva2U9IiNlZmVhZTIiLz48Y2lyY2xlIGN4PSIyOSIgY3k9IjIxLjUiIHI9IjIiIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIgZD0iTTE1IDMwLjVsNS41LTYgNCA0IDItMiA0LjUgNHoiLz48L2c+PC9zdmc+Cg==
+        logging:
+            driver: json-file
+            options:
+                max-file: "3"
+                max-size: 5m
+        mem_limit: "67108864"
+        networks:
+            default: null
+        ports:
+            - target: 8080
+              published: "8777"
+              protocol: tcp
+        pull_policy: never
+        read_only: true
+        restart: unless-stopped
+        security_opt:
+            - no-new-privileges:true
+        tmpfs:
+            - /tmp
+        x-casaos:
+            ports:
+                - container: "8080"
+                  description:
+                    en_us: Web UI
+networks:
+    default:
+        name: squish_default
+x-casaos:
+    architectures:
+        - amd64
+        - arm64
+    author: Hanafi
+    category: Utilities
+    description:
+        en_us: |
+            Self-hosted image compressor and converter. Drop one image or a whole folder, resize in bulk,
+            and convert to JPG (mozjpeg), WebP, AVIF, JPEG XL, PNG (oxipng) or ICO. Reads iPhone HEIC.
+            Everything runs in your browser with WebAssembly: images are never uploaded to the server.
+            Settings are remembered, results download one by one or as a ZIP.
+    developer: Hanafi
+    icon: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9IiMxZDE3MTIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoOCkiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzIj48cGF0aCBzdHJva2U9IiNmOGFjM2QiIGQ9Ik0zLjUgMTZsNSA4LTUgOE00NC41IDE2bC01IDggNSA4Ii8+PHJlY3QgeD0iMTMuNSIgeT0iMTYuNSIgd2lkdGg9IjIxIiBoZWlnaHQ9IjE1IiByeD0iNC41IiBzdHJva2U9IiNlZmVhZTIiLz48Y2lyY2xlIGN4PSIyOSIgY3k9IjIxLjUiIHI9IjIiIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9IiNlZmVhZTIiIHN0cm9rZT0ibm9uZSIgZD0iTTE1IDMwLjVsNS41LTYgNCA0IDItMiA0LjUgNHoiLz48L2c+PC9zdmc+Cg==
+    index: /
+    is_uncontrolled: false
+    main: squish
+    port_map: "8777"
+    scheme: http
+    screenshot_link: []
+    store_app_id: squish
+    tagline:
+        en_us: Compress, resize and convert images in your browser
+    thumbnail: ""
+    tips:
+        before_install:
+            en_us: |
+                Build the image first in the Squish folder: docker compose build
+                Then open the app on port 8777.
+    title:
+        en_us: Squish
