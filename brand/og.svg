@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Nunito, 'Segoe UI', system-ui, sans-serif">
+  <title>Squish: compress and convert images in your browser</title>
+  <defs><radialGradient id="glow" cx="600" cy="150" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f8ac3d" stop-opacity=".18"/><stop offset="1" stop-color="#f8ac3d" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="630" fill="#130e0a"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g transform="translate(525 52) scale(3.125)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path stroke="#f8ac3d" d="M3.5 16l5 8-5 8M44.5 16l-5 8 5 8"/><rect x="13.5" y="16.5" width="21" height="15" rx="4.5" stroke="#efeae2"/></g><circle cx="29" cy="21.5" r="2" fill="#efeae2"/><path fill="#efeae2" d="M15 30.5l5.5-6 4 4 2-2 4.5 4z"/>
+  </g>
+  <text x="600" y="320" text-anchor="middle" fill="#efeae2" font-size="128" font-weight="900" letter-spacing="-5">squish</text>
+  <text x="600" y="389" text-anchor="middle" fill="#c9bfb2" font-size="32" font-weight="600">Compress, resize and convert images <tspan fill="#efeae2" font-weight="800">in your browser.</tspan></text>
+    <g><rect x="236.5" y="437.5" width="79" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="276" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">JPG</text></g>
+    <g><rect x="330.5" y="437.5" width="93" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="377" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">WebP</text></g>
+    <g><rect x="438.5" y="437.5" width="93" height="45" rx="22.5" fill="#f8ac3d22" stroke="#f8ac3d" stroke-width="3"/><text x="485" y="468" text-anchor="middle" fill="#f8ac3d" font-size="22" font-weight="800">AVIF</text></g>
+    <g><rect x="546.5" y="437.5" width="135" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="614" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">JPEG XL</text></g>
+    <g><rect x="696.5" y="437.5" width="79" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="736" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">PNG</text></g>
+    <g><rect x="790.5" y="437.5" width="79" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="830" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">QOI</text></g>
+    <g><rect x="884.5" y="437.5" width="79" height="45" rx="22.5" fill="none" stroke="#3a3029" stroke-width="3"/><text x="924" y="468" text-anchor="middle" fill="#efeae2" font-size="22" font-weight="800">ICO</text></g>
+  <text x="600" y="570" text-anchor="middle" fill="#c9bfb2" font-size="24" font-weight="700">Nothing is uploaded · <tspan fill="#f8ac3d">jazzmedo.github.io/Squish</tspan></text>
+  <rect y="620" width="1200" height="10" fill="#f8ac3d"/>
+</svg>
